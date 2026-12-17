@@ -1,6 +1,7 @@
 // Thư viện câu lạc bộ đọc sách. Chạy: node src/app.js <lệnh> [tham số]
 // Hợp đồng các lệnh (kết quả in ra, câu lỗi, mã thoát): docs/contract.md.
-const { readData } = require('./store');
+const { readData, writeData } = require('./store');
+const { today, addDays, formatDate } = require('./dates');
 
 const USAGE = [
   'Cách dùng:',
@@ -9,6 +10,28 @@ const USAGE = [
   '  node src/app.js return <mã phiếu>               trả sách',
   '  node src/app.js overdue                         phiếu quá hạn chưa trả',
 ];
+
+// Lỗi do người dùng gõ: đúng một câu, không có lines, mã thoát 1.
+function fail(message) {
+  return { code: 1, errors: [message] };
+}
+
+// Mã người dùng gõ, đã bỏ khoảng trắng hai đầu ('' khi không gõ).
+function cleanCode(text) {
+  return String(text ?? '').trim();
+}
+
+// Phần tử có code trùng mã đã gõ (không phân biệt hoa thường); không có thì undefined.
+function findByCode(list, text) {
+  const code = cleanCode(text).toUpperCase();
+  return list.find(item => item.code.toUpperCase() === code);
+}
+
+// Mã phiếu mới = số lớn nhất trong mọi mã phiếu (kể cả phiếu đã trả) cộng 1, đủ 3 chữ số (quy định 5).
+function nextLoanCode(loans) {
+  const max = Math.max(0, ...loans.map(loan => Number(loan.code.slice(2))));
+  return 'PM' + String(max + 1).padStart(3, '0');
+}
 
 // Phiếu chưa trả: return_date là null.
 function isOpen(loan) {
@@ -29,9 +52,41 @@ function listBooks() {
   return { code: 0, lines };
 }
 
+// Lệnh borrow <mã sách> <mã bạn đọc>: kiểm lỗi theo thứ tự bảng lỗi của hợp đồng, hợp lệ thì thêm phiếu mới.
+function borrowBook(args) {
+  const bookText = cleanCode(args[0]);
+  const readerText = cleanCode(args[1]);
+  if (!bookText || !readerText) return fail('Cách dùng: node src/app.js borrow <mã sách> <mã bạn đọc>');
+
+  const book = findByCode(readData('books'), bookText);
+  if (!book) return fail(`Không có sách ${bookText}`);
+  const reader = findByCode(readData('readers'), readerText);
+  if (!reader) return fail(`Không có bạn đọc ${readerText}`);
+
+  const loans = readData('loans');
+  if (availableCopies(book, loans) < 1) return fail(`Sách ${book.code} đã hết bản`);
+
+  const day = today();
+  const loan = {
+    code: nextLoanCode(loans),
+    book: book.code,
+    reader: reader.code,
+    borrow_date: day,
+    due_date: addDays(day, 14),
+    return_date: null,
+  };
+  loans.push(loan);
+  writeData('loans', loans);
+  return {
+    code: 0,
+    lines: [`Đã tạo phiếu ${loan.code}: ${loan.book} cho ${loan.reader}, hạn trả ${formatDate(loan.due_date)}`],
+  };
+}
+
 // Bảng tên lệnh -> hàm lệnh (nhận mảng tham số sau tên lệnh).
 const COMMANDS = {
   books: listBooks,
+  borrow: borrowBook,
 };
 
 // Chạy một lệnh. params: mảng chữ sau "node src/app.js", ví dụ ['borrow', 'S03', 'BD05'].
