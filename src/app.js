@@ -121,9 +121,9 @@ function listOverdue() {
   return { code: 0, lines };
 }
 
-// Chữ dùng để so khớp khi tìm sách: đổi sang chữ thường.
+// Chữ dùng để so khớp khi tìm sách: bỏ dấu (tách bằng NFD, bỏ dấu kết hợp U+0300–U+036F), đ/Đ thành d, đổi sang chữ thường.
 function foldText(text) {
-  return text.toLowerCase();
+  return String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
 }
 
 // Lệnh search <từ khóa>: sách có tên sách hoặc tên tác giả chứa cả cụm từ khóa, theo thứ tự trong books.json.
