@@ -91,10 +91,29 @@ function borrowBook(args) {
   };
 }
 
+// Lệnh return <mã phiếu>: kiểm lỗi theo thứ tự bảng lỗi của hợp đồng, hợp lệ thì ghi return_date là hôm nay.
+function returnLoan(args) {
+  const loanText = cleanCode(args[0]);
+  if (!loanText) return fail('Cách dùng: node src/app.js return <mã phiếu>');
+
+  const loans = readData('loans');
+  const loan = findByCode(loans, loanText);
+  if (!loan) return fail(`Không có phiếu ${loanText}`);
+  if (!isOpen(loan)) return fail(`Phiếu ${loan.code} đã trả ngày ${formatDate(loan.return_date)}`);
+
+  const day = today();
+  loan.return_date = day;
+  writeData('loans', loans);
+  const late = daysBetween(loan.due_date, day);
+  const lateText = late > 0 ? ` (trễ ${late} ngày)` : '';
+  return { code: 0, lines: [`Đã trả phiếu ${loan.code}: ${loan.book} của ${loan.reader}${lateText}`] };
+}
+
 // Bảng tên lệnh -> hàm lệnh (nhận mảng tham số sau tên lệnh).
 const COMMANDS = {
   books: listBooks,
   borrow: borrowBook,
+  return: returnLoan,
 };
 
 // Chạy một lệnh. params: mảng chữ sau "node src/app.js", ví dụ ['borrow', 'S03', 'BD05'].
