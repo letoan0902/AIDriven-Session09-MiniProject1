@@ -1,7 +1,7 @@
 // Thư viện câu lạc bộ đọc sách. Chạy: node src/app.js <lệnh> [tham số]
 // Hợp đồng các lệnh (kết quả in ra, câu lỗi, mã thoát): docs/contract.md.
 const { readData, writeData } = require('./store');
-const { today, addDays, formatDate } = require('./dates');
+const { today, addDays, daysBetween, formatDate } = require('./dates');
 
 const USAGE = [
   'Cách dùng:',
@@ -38,6 +38,11 @@ function isOpen(loan) {
   return loan.return_date === null;
 }
 
+// Phiếu quá hạn vào ngày day: chưa trả và due_date trước day (hạn trả đúng day thì chưa quá hạn, quy định 4).
+function isOverdue(loan, day) {
+  return isOpen(loan) && daysBetween(loan.due_date, day) > 0;
+}
+
 // Số bản còn của một sách = copies trừ số phiếu chưa trả của sách đó (quy định 2 của hợp đồng).
 function availableCopies(book, loans) {
   return book.copies - loans.filter(loan => loan.book === book.code && isOpen(loan)).length;
@@ -64,9 +69,12 @@ function borrowBook(args) {
   if (!reader) return fail(`Không có bạn đọc ${readerText}`);
 
   const loans = readData('loans');
+  const day = today();
+  const readerLoans = loans.filter(loan => loan.reader === reader.code);
+  if (readerLoans.some(loan => isOverdue(loan, day))) return fail(`${reader.code} có sách quá hạn, cần trả trước khi mượn`);
+  if (readerLoans.filter(isOpen).length >= 3) return fail(`${reader.code} đang mượn 3 cuốn, không mượn thêm được`);
   if (availableCopies(book, loans) < 1) return fail(`Sách ${book.code} đã hết bản`);
 
-  const day = today();
   const loan = {
     code: nextLoanCode(loans),
     book: book.code,
