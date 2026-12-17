@@ -121,12 +121,36 @@ function listOverdue() {
   return { code: 0, lines };
 }
 
+// Chữ dùng để so khớp khi tìm sách: đổi sang chữ thường.
+function foldText(text) {
+  return text.toLowerCase();
+}
+
+// Lệnh search <từ khóa>: sách có tên sách hoặc tên tác giả chứa cả cụm từ khóa, theo thứ tự trong books.json.
+function searchBooks(args) {
+  const keyword = args.join(' ').split(/\s+/).filter(Boolean).join(' ');
+  if (!keyword) return fail('Cách dùng: node src/app.js search <từ khóa>');
+
+  const books = readData('books');
+  const loans = readData('loans');
+  const target = foldText(keyword);
+  const found = books.filter(book => foldText(book.name).includes(target) || foldText(book.author).includes(target));
+  if (found.length === 0) return { code: 0, lines: [`Không có sách nào khớp "${keyword}"`] };
+  const lines = found.map(book => {
+    const available = availableCopies(book, loans);
+    const status = available >= 1 ? `còn ${available}/${book.copies}` : `hết 0/${book.copies}`;
+    return `${book.code} | ${book.name} | ${book.author} | ${status}`;
+  });
+  return { code: 0, lines };
+}
+
 // Bảng tên lệnh -> hàm lệnh (nhận mảng tham số sau tên lệnh).
 const COMMANDS = {
   books: listBooks,
   borrow: borrowBook,
   return: returnLoan,
   overdue: listOverdue,
+  search: searchBooks,
 };
 
 // Chạy một lệnh. params: mảng chữ sau "node src/app.js", ví dụ ['borrow', 'S03', 'BD05'].
