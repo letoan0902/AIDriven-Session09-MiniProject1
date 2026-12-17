@@ -9,6 +9,7 @@ const USAGE = [
   '  node src/app.js borrow <mã sách> <mã bạn đọc>   tạo phiếu mượn, hạn trả sau 14 ngày',
   '  node src/app.js return <mã phiếu>               trả sách',
   '  node src/app.js overdue                         phiếu quá hạn chưa trả',
+  '  node src/app.js search <từ khóa>                tìm sách theo tên sách hoặc tác giả',
 ];
 
 // Lỗi do người dùng gõ: đúng một câu, không có lines, mã thoát 1.

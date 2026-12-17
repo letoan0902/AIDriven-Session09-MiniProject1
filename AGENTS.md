@@ -8,6 +8,7 @@ Chương trình dòng lệnh Node thuần (CommonJS) quản lý mượn trả s�
 - `node scripts/try.js books`: chạy thử một lệnh trên bản sao của `data/`, in kết quả rồi dòng `mã thoát N`; dữ liệu thật không đổi.
 - `node scripts/try.js borrow S03 BD05 + books`: nối nhiều lệnh bằng dấu `+`, chạy lần lượt trên cùng một bản sao.
 - Thử ngày khác: `TODAY=2026-12-23 node scripts/try.js overdue` (đặt biến TODAY trước lệnh thử).
+- `node scripts/try.js search du lieu`: thử lệnh tìm sách theo tên sách hoặc tác giả (không phân biệt dấu, hoa thường); lệnh chỉ đọc.
 - Luôn thử lệnh ghi dữ liệu (borrow, return) bằng `node scripts/try.js`, không chạy thẳng `node src/app.js` lên `data/`.
 
 ## Cấu trúc thư mục
